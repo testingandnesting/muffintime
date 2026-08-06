@@ -1,0 +1,102 @@
+name: Release Linux
+
+# Builds the Muffintime Linux bundle using the same public builder image
+# documented in docs/builds/LINUX.md (ghcr.io/cake-tech/cake_wallet:...),
+# zips it, generates a SHA256SUMS.txt hashsum file, and publishes a GitHub
+# Release. No signing secrets are required for this build.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (leave empty to use the pushed tag)"
+        required: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUILDER_IMAGE: ghcr.io/cake-tech/cake_wallet:debian13-flutter3.41.9-ndkr28-go1.24.1-ruststablenightly
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Resolve release tag
+        id: tag
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build Linux bundle + flatpak in the public builder image
+        run: |
+          set -x -e
+          docker run --privileged -v "$PWD":"$PWD" -w "$PWD" -i --rm "$BUILDER_IMAGE" bash -x <<'EOF'
+          set -x -e
+          git config --global --add safe.directory '*'
+          pushd scripts
+            ./gen_android_manifest.sh
+            ./prepare_moneroc.sh
+            ./prepare_torch.sh
+            ./prepare_zcash.sh
+            ./prepare_reown.sh
+            ./build_bitbox_flutter.sh
+            pushd android
+              ./build_mwebd.sh
+            popd
+          popd
+          pushd scripts/linux
+            ./build_monero_all.sh
+            ./build_zcash.sh
+            source ./app_env.sh cakewallet
+            ./app_config.sh
+          popd
+          flutter clean
+          ./model_generator.sh
+          dart run tool/generate_localization.dart
+          dart run tool/generate_new_secrets.dart
+          flutter build linux --release
+          cp -r build/linux/x64 build/linux/current
+          flatpak-builder --force-clean flatpak-build com.muffintime.Muffintime.yml
+          flatpak build-export export flatpak-build
+          flatpak build-bundle export build/linux/current/muffintime.flatpak com.muffintime.Muffintime
+          EOF
+
+      - name: Package artifacts + hashsums
+        id: pkg
+        run: |
+          set -e
+          mkdir -p dist
+          pushd build/linux/x64/release
+            zip -r "$OLDPWD/dist/muffintime_linux_${{ steps.tag.outputs.tag }}.zip" bundle
+          popd
+          if [[ -f build/linux/current/muffintime.flatpak ]]; then
+            cp build/linux/current/muffintime.flatpak \
+              "dist/muffintime_linux_${{ steps.tag.outputs.tag }}.flatpak"
+          fi
+          pushd dist
+            sha256sum * > SHA256SUMS.txt
+            cat SHA256SUMS.txt
+          popd
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.tag.outputs.tag }}" \
+            dist/* \
+            --title "${{ steps.tag.outputs.tag }}" \
+            --generate-notes
