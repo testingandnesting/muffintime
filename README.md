@@ -1,3 +1,14 @@
+# Muffintime
+
+This repository is **Muffintime**, an independent, unofficial rebrand of
+[cake-tech/cake_wallet](https://github.com/cake-tech/cake_wallet) created by `cloning.sh`.
+It carries the full upstream history; only the Linux desktop app's name,
+window title, `.desktop` entry and flatpak manifest have been rebranded
+(see `RELEASE_WORKFLOW_README.md`). Everything below is upstream's original
+README, describing the underlying Cake Wallet project this is based on.
+
+---
+
 <div align="center">
 
 ![logo](.github/assets/cake-wallet-gh-header-2.svg)

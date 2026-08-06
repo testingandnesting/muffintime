@@ -1,8 +1,8 @@
-app-id: com.cakewallet.CakeWallet
+app-id: com.muffintime.Muffintime
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
-command: cake_wallet
+command: muffintime
 separate-locales: false
 finish-args:
   - --share=ipc
@@ -13,21 +13,21 @@ finish-args:
   - --share=network
   - --filesystem=home
 modules:
-  - name: cake_wallet
+  - name: muffintime
     buildsystem: simple
     build-commands:
-      - "cp -R bundle /app/cake_wallet"
-      - "chmod +x /app/cake_wallet/cake_wallet"
+      - "cp -R bundle /app/muffintime"
+      - "chmod +x /app/muffintime/muffintime"
       - "mkdir -p /app/bin"
-      - "ln -s /app/cake_wallet/cake_wallet /app/bin/cake_wallet"
+      - "ln -s /app/muffintime/muffintime /app/bin/muffintime"
       - "mkdir -p /app/share/icons/hicolor/scalable/apps"
-      - "cp cakewallet_icon_180.png /app/share/icons/hicolor/scalable/apps/com.cakewallet.CakeWallet.png"
+      - "cp cakewallet_icon_180.png /app/share/icons/hicolor/scalable/apps/com.muffintime.Muffintime.png"
       - "mkdir -p /app/share/applications"
-      - "cp com.cakewallet.CakeWallet.desktop /app/share/applications"
+      - "cp com.muffintime.Muffintime.desktop /app/share/applications"
     sources:
       - type: dir
         path: build/linux/x64/release
       - type: file
         path: assets/images/cakewallet_icon_180.png
       - type: file
-        path: linux/com.cakewallet.CakeWallet.desktop
+        path: linux/com.muffintime.Muffintime.desktop
